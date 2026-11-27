@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VISUAL ZX TV — PHOSPHOR LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&family=Major+Mono+Display&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07100b; --panel:#0d1a13; --panel-2:#112418;
+    --grid:rgba(60,180,120,.08);
+    --amber:#ffb000; --amber-dim:#a07000;
+    --phos:#4df28a; --phos-dim:#1f6b3a; --phos-hot:#c9ffde;
+    --cyan:#6ad2ff; --red:#ff4a4a; --magenta:#ff7adb;
+    --ink:#d9ffe6; --ink-dim:#6fa184;
+    --rule:#214a32; --scan:rgba(77,242,138,.035);
+
+    /* TV cabinet — 80s beige plastic */
+    --tv-case-1:#b8ab8f;
+    --tv-case-2:#8c7a5a;
+    --tv-case-3:#6b5c40;
+    --tv-trim:#42382a;
+    --tv-screen-bg:#000;
+    --tv-knob-1:#2a2420;
+    --tv-knob-2:#141010;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;
+    background:radial-gradient(1200px 800px at 20% -10%, #0e2419 0%, var(--bg) 60%) fixed, var(--bg);
+    color:var(--ink); font-family:'Share Tech Mono', ui-monospace, monospace;
+    font-size:13px; letter-spacing:.02em; overflow:hidden; user-select:none}
+  body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:60;
+    background:repeating-linear-gradient(0deg, transparent 0 2px, var(--scan) 2px 3px),
+      radial-gradient(1200px 800px at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%);
+    mix-blend-mode:screen}
+
+  .app{display:grid; grid-template-rows:46px 1fr 28px; height:100%}
+  header.top{display:flex; align-items:center; gap:24px; padding:0 18px;
+    border-bottom:1px solid var(--rule);
+    background:linear-gradient(180deg, #0b1a13 0%, #091510 100%);
+    position:relative}
+  header.top::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--phos) 50%, transparent); opacity:.6}
+  .brand{font-family:'Major Mono Display', monospace;
+    color:var(--phos); text-shadow:0 0 12px rgba(77,242,138,.55);
+    font-size:18px; letter-spacing:.18em}
+  .brand .dot{color:var(--amber); text-shadow:0 0 10px rgba(255,176,0,.6)}
+  .meter{display:flex; align-items:baseline; gap:8px; color:var(--ink-dim);
+    font-size:11px; text-transform:uppercase; letter-spacing:.2em}
+  .meter b{font-family:'VT323', monospace; color:var(--amber);
+    font-size:20px; letter-spacing:.05em; text-shadow:0 0 8px rgba(255,176,0,.5);
+    min-width:4ch; text-align:right}
+  .meter.phos b{color:var(--phos); text-shadow:0 0 8px rgba(77,242,138,.6)}
+  .status-dot{width:8px; height:8px; border-radius:50%;
+    background:var(--phos); box-shadow:0 0 10px var(--phos);
+    animation:breathe 1.6s ease-in-out infinite}
+  .status-dot.off{background:#3a1010; box-shadow:0 0 6px #7a1010; animation:none}
+  @keyframes breathe{50%{opacity:.4}}
+  .spacer{flex:1}
+  .legend{font-size:10px; letter-spacing:.3em; color:var(--ink-dim); text-transform:uppercase}
+
+  main{display:grid; grid-template-columns:320px 1fr 320px; gap:1px;
+    background:var(--rule); min-height:0}
+  main > section{background:var(--panel); display:flex; flex-direction:column; min-height:0; position:relative}
+  .panel-head{display:flex; align-items:center; gap:10px; padding:10px 14px;
+    border-bottom:1px solid var(--rule);
+    background:linear-gradient(180deg, #0d1a13 0%, #0a1510 100%);
+    text-transform:uppercase; letter-spacing:.3em; font-size:10px; color:var(--phos)}
+  .panel-head .tag{font-family:'VT323', monospace;
+    background:var(--phos); color:#001609;
+    padding:1px 6px; letter-spacing:.1em; font-size:13px; text-shadow:none}
+  .panel-head .ghost{color:var(--ink-dim); letter-spacing:.2em; margin-left:auto}
+
+  /* LEFT */
+  .left{overflow:auto}
+  .doc{padding:14px 16px; line-height:1.55}
+  .doc h3{font-family:'Major Mono Display', monospace; color:var(--phos);
+    font-size:11px; letter-spacing:.3em; margin:14px 0 8px;
+    text-shadow:0 0 8px rgba(77,242,138,.4)}
+  .doc h3:first-child{margin-top:0}
+  .doc p{color:var(--ink-dim); margin:6px 0; font-size:12px}
+  .doc .k{color:var(--amber); font-family:'VT323'; font-size:15px; letter-spacing:.05em}
+  .doc .m{color:var(--phos); font-family:'VT323'; font-size:15px}
+
+  .ch-list{margin:4px -2px}
+  .ch-list button{
+    width:100%; display:flex; align-items:center; gap:8px;
+    background:transparent; border:1px solid var(--rule);
+    color:var(--ink-dim); padding:6px 10px; margin:2px 0;
+    font:inherit; font-size:11px; letter-spacing:.2em; text-transform:uppercase;
+    cursor:pointer; transition:.15s
+  }
+  .ch-list button:hover{color:var(--phos); border-color:var(--phos-dim)}
+  .ch-list button.on{color:var(--amber); border-color:var(--amber);
+    background:rgba(255,176,0,.06); text-shadow:0 0 6px rgba(255,176,0,.3)}
+  .ch-list .n{font-family:'VT323'; font-size:18px; width:22px; text-align:center; color:var(--phos-dim)}
+  .ch-list button.on .n{color:var(--amber)}
+
+  /* CENTER · TV cabinet */
+  .center{background:radial-gradient(ellipse 80% 60% at 50% 60%, #1a1611 0%, #0b0a08 70%)}
+  .stage{flex:1; position:relative; display:flex; align-items:center; justify-content:center;
+    padding:24px 30px; overflow:hidden}
+  .tv{
+    position:relative;
+    width:min(760px, 92%);
+    aspect-ratio: 11 / 9;
+    background:
+      radial-gradient(circle at 30% 20%, #d3c7a9 0%, var(--tv-case-1) 25%, var(--tv-case-2) 70%, var(--tv-case-3) 100%);
+    border:1px solid #251e12;
+    border-radius:22px 22px 30px 30px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,.65),
+      inset 0 2px 0 rgba(255,255,255,.18),
+      inset 0 -8px 16px rgba(0,0,0,.4);
+    padding:30px 32px 20px;
+    display:grid;
+    grid-template-rows: 1fr 90px;
+    gap:14px;
+  }
+  .tv::before{
+    content:""; position:absolute; top:-18px; left:50%; width:4px; height:40px;
+    background:linear-gradient(180deg, transparent, var(--tv-trim));
+    transform:translateX(-50%) rotate(-18deg); transform-origin:bottom;
+  }
+  .tv::after{
+    content:""; position:absolute; top:-26px; left:50%; width:4px; height:52px;
+    background:linear-gradient(180deg, transparent, var(--tv-trim));
+    transform:translateX(-50%) rotate(14deg); transform-origin:bottom;
+  }
+
+  /* CRT bezel + screen */
+  .crt-bezel{
+    position:relative;
+    background:linear-gradient(180deg, #221c13 0%, #2d2518 100%);
+    border:1px solid #11100a;
+    border-radius:16px;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.1),
+      inset 0 -2px 6px rgba(0,0,0,.6);
+    padding:14px;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .crt-bezel::after{content:"◉ SINCLAIR RECEIVER · MODEL ZX-14"; position:absolute;
+    left:16px; bottom:-10px; font-size:7px; letter-spacing:.3em; color:#8c7a5a;
+    text-transform:uppercase}
+  .crt{
+    position:relative;
+    width:100%; height:100%;
+    background:#000;
+    border-radius:36px / 24px;
+    overflow:hidden;
+    box-shadow:
+      inset 0 0 40px rgba(0,0,0,.9),
+      0 0 0 1px #050402;
+  }
+  .crt canvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    image-rendering:pixelated;
+    filter: contrast(var(--contrast,1)) brightness(var(--bright,1)) saturate(var(--sat,1));
+    transition:filter .2s;
+  }
+  .crt .scanline{position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.28) 2px 3px);
+    mix-blend-mode:multiply}
+  .crt .vignette{position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%)}
+  .crt .glow{position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 60px rgba(77,242,138,.08), inset 0 0 4px rgba(255,255,255,.1)}
+  .crt .reflect{position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(135deg, rgba(255,255,255,.08) 0%, transparent 30%, transparent 100%)}
+  /* power off collapse animation */
+  .crt .off-dot{position:absolute; left:50%; top:50%; width:3px; height:3px;
+    background:#fff; border-radius:50%; box-shadow:0 0 12px 3px rgba(255,255,255,.7);
+    transform:translate(-50%,-50%); opacity:0; pointer-events:none;
+    transition:opacity .3s}
+  .crt.off canvas{opacity:0; transform:scaleY(.002); transform-origin:center; transition:opacity .25s, transform .25s}
+  .crt.off .scanline, .crt.off .reflect{opacity:.05}
+  .crt.off .off-dot{opacity:1; transition-delay:.22s}
+  .crt.off .off-dot.fade{opacity:0; transition:opacity 1s}
+
+  /* status bar on CRT top-right */
+  .chan-tag{position:absolute; top:10px; right:14px;
+    font-family:'VT323', monospace; font-size:28px; color:#CCC82A;
+    text-shadow:0 0 8px rgba(204,200,42,.6), 1px 1px 0 #000;
+    letter-spacing:.05em; z-index:3; pointer-events:none}
+  .chan-tag.hide{opacity:0; transition:opacity .4s}
+  .chan-tag.show{opacity:1; transition:opacity .15s}
+
+  /* speaker + controls row */
+  .tv-base{display:grid; grid-template-columns: 1fr 360px; gap:20px; align-items:center}
+  .speaker{
+    height:70px;
+    background:linear-gradient(180deg, #403525 0%, #2a2318 100%);
+    border:1px solid #1a1510; border-radius:8px;
+    padding:8px 10px;
+    position:relative;
+  }
+  .speaker .grill{
+    width:100%; height:100%;
+    background-image:radial-gradient(circle, #171308 1.5px, transparent 2px);
+    background-size:8px 8px;
+    background-position:3px 3px;
+    opacity:.85;
+    border:1px solid #0e0b05;
+    border-radius:4px;
+  }
+  .speaker::after{content:"SINCLAIR"; position:absolute; bottom:-14px; left:4px;
+    font-family:'Major Mono Display', monospace; font-size:8px;
+    color:#CCC82A; letter-spacing:.3em; opacity:.75}
+
+  .knobs{display:grid; grid-template-columns:repeat(5, 1fr); gap:10px}
+  .knob{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px}
+  .knob .ring{
+    width:52px; height:52px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #46382a 0%, var(--tv-knob-1) 60%, var(--tv-knob-2) 100%);
+    border:1px solid #0a0806;
+    box-shadow:
+      inset 0 2px 1px rgba(255,255,255,.1),
+      inset 0 -3px 4px rgba(0,0,0,.5),
+      0 2px 4px rgba(0,0,0,.6);
+    position:relative;
+    cursor:grab;
+    touch-action:none;
+  }
+  .knob .ring:active{cursor:grabbing}
+  .knob .ring::before{
+    content:""; position:absolute; left:50%; top:4px; width:3px; height:18px;
+    background:linear-gradient(180deg, #CCC82A 0%, #887f10 100%);
+    border-radius:1px;
+    transform:translateX(-50%);
+    transform-origin: 50% 22px;
+    box-shadow:0 0 6px rgba(204,200,42,.7);
+  }
+  .knob .lbl{font-size:8px; letter-spacing:.3em; text-transform:uppercase;
+    color:#2a2418; font-family:'Share Tech Mono'; text-shadow:0 1px 0 rgba(255,255,255,.1)}
+  .knob .val{font-family:'VT323'; font-size:12px; color:#CCC82A; letter-spacing:.05em;
+    position:absolute; bottom:-14px; opacity:.75}
+
+  /* RIGHT */
+  .right{overflow:auto}
+  .cards{padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .card{position:relative; background:#081510; border:1px solid var(--rule); padding:6px 8px 8px}
+  .card .lbl{font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--ink-dim)}
+  .card .val{font-family:'VT323'; font-size:20px; color:var(--phos);
+    text-shadow:0 0 10px rgba(77,242,138,.5); letter-spacing:.05em}
+  .card.amb .val{color:var(--amber); text-shadow:0 0 8px rgba(255,176,0,.5)}
+  .card.cya .val{color:var(--cyan); text-shadow:0 0 8px rgba(106,210,255,.45)}
+
+  .bars-box{margin:12px; border:1px solid var(--rule); background:#061009; padding:10px 12px}
+  .bars-box .hdr{font-size:9px; letter-spacing:.3em; text-transform:uppercase;
+    color:var(--ink-dim); margin-bottom:6px}
+  .bars{display:flex; gap:2px; height:38px; align-items:flex-end}
+  .bars .bar{flex:1; background:linear-gradient(0deg, var(--phos), rgba(77,242,138,.2)); min-height:2px; transition:height .08s}
+
+  .sig-box{margin:12px; border:1px solid var(--rule); background:#081510; padding:10px 12px}
+  .sig-box .hdr{font-size:9px; letter-spacing:.3em; text-transform:uppercase;
+    color:var(--ink-dim); margin-bottom:6px}
+  .sig-box .kv{display:grid; grid-template-columns:90px 1fr; gap:4px 10px; font-size:11px}
+  .sig-box .kv > span:nth-child(odd){color:var(--phos-dim); letter-spacing:.2em; text-transform:uppercase}
+  .sig-box .kv > span:nth-child(even){color:var(--ink); font-family:'VT323'; font-size:14px}
+
+  footer{display:flex; align-items:center; gap:18px; padding:0 18px;
+    border-top:1px solid var(--rule); background:#060e09;
+    font-size:10px; letter-spacing:.25em; text-transform:uppercase; color:var(--ink-dim)}
+  footer b{color:var(--phos); font-family:'VT323'; font-size:14px; letter-spacing:.05em}
+
+  ::-webkit-scrollbar{width:8px; height:8px}
+  ::-webkit-scrollbar-track{background:#06100a}
+  ::-webkit-scrollbar-thumb{background:#1e3a28}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">VISUAL<span class="dot"> · </span>ZX TV</div>
+    <div class="meter"><span class="status-dot" id="pwrDot"></span><span id="pwrText">ON</span></div>
+    <div class="meter">CH <b id="chLbl">1</b></div>
+    <div class="meter">BORDER <b id="brdLbl">7</b></div>
+    <div class="meter phos">FRAME <b id="frLbl">0</b></div>
+    <div class="spacer"></div>
+    <div class="legend">◉ Sinclair Receiver · PAL 50 Hz · 625 lines (interlaced)</div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="panel-head">
+        <span class="tag">01</span>
+        <span>CHANNELS</span>
+        <span class="ghost">UHF</span>
+      </div>
+      <div class="doc">
+        <div class="ch-list" id="chList"></div>
+
+        <h3>SIGNAL</h3>
+        <p>In a real 48K Spectrum the ULA synthesises composite PAL through
+           the modulator at <span class="k">UHF channel 36</span>. Here we're
+           not decoding RF — we're taking the ULA's logical frame directly.</p>
+
+        <h3>CONTROLS</h3>
+        <p>Grab a knob and drag up/down to twist it. Each knob reports its
+           value under the dial.</p>
+
+        <h3>BUS</h3>
+        <p>Border colour is driven by the sibling ULA page via the ZX bus.
+           Flip a key in the keyboard pane, or let the tape roll, and watch
+           the picture tint react in real time.</p>
+      </div>
+    </section>
+
+    <section class="center">
+      <div class="stage">
+        <div class="tv" id="tv">
+          <div class="crt-bezel">
+            <div class="crt" id="crt">
+              <canvas id="screen" width="384" height="288"></canvas>
+              <div class="scanline"></div>
+              <div class="vignette"></div>
+              <div class="glow"></div>
+              <div class="reflect"></div>
+              <div class="off-dot" id="offDot"></div>
+              <div class="chan-tag hide" id="chanTag">CH 1</div>
+            </div>
+          </div>
+          <div class="tv-base">
+            <div class="speaker"><div class="grill"></div></div>
+            <div class="knobs" id="knobs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="panel-head">
+        <span class="tag">03</span>
+        <span>SIGNAL STATE</span>
+        <span class="ghost">LIVE</span>
+      </div>
+      <div class="cards">
+        <div class="card amb"><div class="lbl">channel</div><div class="val" id="cCh">1</div></div>
+        <div class="card"><div class="lbl">source</div><div class="val" id="cSrc">ZX</div></div>
+        <div class="card cya"><div class="lbl">border</div><div class="val" id="cBrd">7</div></div>
+        <div class="card"><div class="lbl">scanline</div><div class="val" id="cLine">0</div></div>
+        <div class="card amb"><div class="lbl">brightness</div><div class="val" id="cBr">100</div></div>
+        <div class="card"><div class="lbl">contrast</div><div class="val" id="cCon">100</div></div>
+      </div>
+
+      <div class="bars-box">
+        <div class="hdr">AUDIO · VU</div>
+        <div class="bars" id="vu"></div>
+      </div>
+
+      <div class="sig-box">
+        <div class="hdr">RECEIVER</div>
+        <div class="kv">
+          <span>power</span><span id="rPwr">ON</span>
+          <span>input</span><span id="rInp">RF 36</span>
+          <span>system</span><span id="rSys">PAL I</span>
+          <span>res</span><span id="rRes">256 × 192</span>
+          <span>refresh</span><span id="rRef">50 Hz</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>SYSTEM</span><b id="footSys">— tv online —</b>
+    <span class="spacer" style="flex:1"></span>
+    <span>DEGAUSS</span>
+    <button id="degauss" style="font:inherit; font-size:10px; letter-spacing:.3em;
+      text-transform:uppercase; background:transparent; border:1px solid var(--rule);
+      color:var(--ink-dim); padding:3px 10px; cursor:pointer; margin-left:4px">◉ RUN</button>
+    <span>·</span>
+    <span>BUS</span><b id="busLed" style="color:var(--phos-dim); font-family:'VT323'; font-size:14px">◉</b>
+  </footer>
+</div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+/* ─── BUS ─── */
+const BUS = (() => {
+  const ID = 'tv';
+  const listeners = new Map();
+  function send(t, data){
+    try { window.parent.postMessage({ t, data, from:ID }, '*'); } catch(_){}
+  }
+  function on(t, cb){ listeners.set(t, cb); }
+  window.addEventListener('message', e => {
+    const m = e.data;
+    if (!m || typeof m !== 'object' || !m.t || m.from === ID) return;
+    const cb = listeners.get(m.t);
+    if (cb) cb(m.data, m);
+    const led = document.getElementById('busLed');
+    if (led){ led.style.color = 'var(--phos)'; led.style.textShadow = '0 0 8px var(--phos)';
+      clearTimeout(on._t); on._t = setTimeout(() => { led.style.color = 'var(--phos-dim)'; led.style.textShadow = ''; }, 150); }
+  });
+  send('hello', { role:'tv · crt receiver' });
+  return { send, on };
+})();
+
+/* ─── ZX palette ─── */
+const ZX = [
+  '#000000','#0022C7','#D62816','#D433C7',
+  '#00C525','#00C7C9','#CCC82A','#CACACA',
+];
+
+/* ─── state ─── */
+const state = {
+  power: true,
+  channel: 1,                // 1..4
+  brightness: 100,           // 0..200
+  contrast: 100,             // 0..200
+  volume: 40,                // 0..100
+  tint: 100,                 // 0..200 (hue/sat)
+  borderColor: 7,
+  frame: 0,
+  scanline: 0,
+  turningOff: false,
+};
+
+/* ─── channels ─── */
+const CHANNELS = [
+  { n:1, name:'ZX SPECTRUM', src:'ZX'    },
+  { n:2, name:'STATIC',      src:'TUNE'  },
+  { n:3, name:'COLOUR BARS', src:'TEST'  },
+  { n:4, name:'TEST CARD',   src:'BBC‑F' },
+];
+
+/* channel list buttons */
+const chList = $('#chList');
+for (const c of CHANNELS){
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="n">${c.n}</span> <span>${c.name}</span>`;
+  b.addEventListener('click', () => setChannel(c.n));
+  b.dataset.n = c.n;
+  chList.appendChild(b);
+}
+
+function setChannel(n){
+  state.channel = n;
+  $$('#chList button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === n));
+  // show channel tag overlay
+  const tag = $('#chanTag');
+  const ch = CHANNELS.find(c => c.n === n);
+  tag.textContent = 'CH ' + n + '  ' + (ch ? ch.name : '');
+  tag.classList.remove('hide'); tag.classList.add('show');
+  clearTimeout(setChannel._t);
+  setChannel._t = setTimeout(() => { tag.classList.remove('show'); tag.classList.add('hide'); }, 1600);
+  BUS.send('tv.channel', { channel:n });
+  updateCards();
+}
+setChannel(1);
+
+/* ─── knobs ─── */
+const KNOBS = [
+  { id:'power', lbl:'POWER', min:0, max:1, def:1, snap:true,
+    fmt:v => v ? 'ON' : 'OFF',
+    apply:v => { setPower(v >= 0.5); } },
+  { id:'channel', lbl:'CHANNEL', min:1, max:4, def:1, snap:true,
+    fmt:v => 'CH ' + v,
+    apply:v => { if (v !== state.channel) setChannel(v); } },
+  { id:'brightness', lbl:'BRIGHT', min:0, max:200, def:100,
+    fmt:v => v + '%',
+    apply:v => { state.brightness = v; applyCRTFilter(); } },
+  { id:'contrast', lbl:'CONTRAST', min:0, max:200, def:100,
+    fmt:v => v + '%',
+    apply:v => { state.contrast = v; applyCRTFilter(); } },
+  { id:'volume', lbl:'VOLUME', min:0, max:100, def:40,
+    fmt:v => v + '%',
+    apply:v => { state.volume = v; } },
+];
+
+const knobsEl = $('#knobs');
+for (const k of KNOBS){
+  const el = document.createElement('div');
+  el.className = 'knob'; el.dataset.id = k.id;
+  el.innerHTML = `<div class="ring"></div>
+    <div class="lbl">${k.lbl}</div>
+    <div class="val">${k.fmt(k.def)}</div>`;
+  knobsEl.appendChild(el);
+  k.el = el;
+  k.ring = el.querySelector('.ring');
+  k.valEl = el.querySelector('.val');
+  k.value = k.def;
+  setKnobVisual(k);
+  // pointer drag: vertical drag rotates knob through -135° .. +135°
+  let startY = 0, startVal = 0, dragging = false;
+  k.ring.addEventListener('pointerdown', e => {
+    dragging = true; startY = e.clientY; startVal = k.value;
+    k.ring.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  k.ring.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dy = startY - e.clientY;
+    const span = k.max - k.min;
+    let v = startVal + (dy / 160) * span;
+    v = Math.max(k.min, Math.min(k.max, v));
+    if (k.snap) v = Math.round(v);
+    k.value = v;
+    setKnobVisual(k);
+    k.apply(v);
+  });
+  const stop = () => { dragging = false; };
+  k.ring.addEventListener('pointerup', stop);
+  k.ring.addEventListener('pointercancel', stop);
+  // click also increments channel/power
+  k.ring.addEventListener('click', e => {
+    if (!dragging && k.id === 'power'){ setPower(!state.power); }
+    else if (!dragging && k.id === 'channel'){
+      const next = (state.channel % 4) + 1;
+      setChannel(next);
+    }
+  });
+}
+
+function setKnobVisual(k){
+  const t = (k.value - k.min) / (k.max - k.min);
+  const deg = -135 + t * 270;
+  const pointer = k.ring;
+  pointer.style.setProperty('--d', deg + 'deg');
+  // rotate the ::before pseudo via a style var
+  pointer.style.transform = 'none';
+  // The CSS uses transform on the pseudo; apply via inline style on a child:
+  // We cheat by setting the rotation on the ring element itself for the pointer tick.
+  pointer.style.setProperty('--rot', deg + 'deg');
+  pointer.style.cssText += ';--rot:' + deg + 'deg';
+  // use CSS transform on pseudo via a dedicated attribute
+  pointer.style.setProperty('rotate', deg + 'deg');
+  // The tick is a pseudo-element bound to transform-origin at the bottom. We
+  // rotate the ring; pseudo rotates with it. Simpler.
+  pointer.style.transform = 'rotate(' + deg + 'deg)';
+  k.valEl.textContent = k.fmt(k.value);
+}
+
+function setPower(on){
+  if (on === state.power) return;
+  state.power = on;
+  $('#pwrDot').classList.toggle('off', !on);
+  $('#pwrText').textContent = on ? 'ON' : 'OFF';
+  $('#rPwr').textContent = on ? 'ON' : 'OFF';
+  const crt = $('#crt');
+  crt.classList.toggle('off', !on);
+  if (!on){
+    // fade the off-dot slowly
+    const dot = $('#offDot');
+    dot.classList.remove('fade');
+    requestAnimationFrame(() => setTimeout(() => dot.classList.add('fade'), 300));
+    state.turningOff = true;
+  } else {
+    $('#offDot').classList.remove('fade');
+    state.turningOff = false;
+  }
+  // sync power knob visual
+  const pk = KNOBS.find(k => k.id === 'power');
+  if (pk){ pk.value = on ? 1 : 0; setKnobVisual(pk); }
+  BUS.send('tv.power', { on });
+  updateCards();
+}
+
+function applyCRTFilter(){
+  const crt = $('#crt');
+  crt.style.setProperty('--contrast', (state.contrast/100).toFixed(2));
+  crt.style.setProperty('--bright', (state.brightness/100).toFixed(2));
+  updateCards();
+}
+applyCRTFilter();
+
+/* ─── BUS: react to siblings ─── */
+BUS.on('ula.border', d => {
+  state.borderColor = (d.color ?? 7) & 7;
+  $('#brdLbl').textContent = state.borderColor;
+  $('#cBrd').textContent = state.borderColor;
+});
+BUS.on('kbd.press', d => {
+  // some fun remote-control-ish bindings
+  const k = d && d.key;
+  if (k === '1') setChannel(1);
+  else if (k === '2') setChannel(2);
+  else if (k === '3') setChannel(3);
+  else if (k === '4') setChannel(4);
+  else if (k === '0') setPower(!state.power);
+});
+
+/* ─── canvas rendering ─── */
+const scr = $('#screen');
+const ctx = scr.getContext('2d');
+const SW = scr.width, SH = scr.height;
+const IMG_LEFT = 48, IMG_TOP = 40, IMG_W = 288, IMG_H = 208; // includes border
+
+/* static noise pre-generated pattern (we animate offset). */
+const noiseCanvas = document.createElement('canvas');
+noiseCanvas.width = SW; noiseCanvas.height = SH;
+const nctx = noiseCanvas.getContext('2d');
+function regenNoise(seed){
+  const img = nctx.getImageData(0, 0, SW, SH);
+  const d = img.data;
+  for (let i=0; i<d.length; i+=4){
+    const v = (Math.random() * 255) | 0;
+    d[i] = v; d[i+1] = v; d[i+2] = v; d[i+3] = 255;
+  }
+  nctx.putImageData(img, 0, 0);
+}
+regenNoise(0);
+
+/* draw the border + a ZX-ish content area */
+function drawZX(){
+  // border
+  ctx.fillStyle = ZX[state.borderColor];
+  ctx.fillRect(0, 0, SW, SH);
+  // paper area
+  ctx.fillStyle = '#CACACA';
+  ctx.fillRect(IMG_LEFT, IMG_TOP, 256, 192);
+  // "© 1982 Sinclair Research Ltd" classic text
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 10px "Share Tech Mono", monospace';
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText('© 1982 Sinclair Research Ltd', IMG_LEFT + 8, IMG_TOP + 180);
+  // big text
+  ctx.font = 'bold 28px "Major Mono Display", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('ZX  SPECTRUM', IMG_LEFT + 128, IMG_TOP + 28);
+  // tape-loader style bars
+  const by = IMG_TOP + 72;
+  for (let x=0; x<256; x++){
+    const band = (x + (state.frame * 2)) & 15;
+    const col = band < 8 ? '#0022C7' : '#CCC82A';
+    ctx.fillStyle = col;
+    ctx.fillRect(IMG_LEFT + x, by, 1, 36);
+  }
+  // scanning dot (subtle)
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.fillRect(0, (state.scanline) % SH, SW, 1);
+}
+
+/* draw animated static */
+function drawStatic(){
+  // regenerate a strip each frame to feel noisy without redrawing everything
+  const sliceH = 32;
+  const y = (state.frame * 29) % (SH - sliceH);
+  const img = nctx.getImageData(0, 0, SW, sliceH);
+  const d = img.data;
+  for (let i=0; i<d.length; i+=4){
+    const v = (Math.random() * 255) | 0;
+    d[i] = v; d[i+1] = v; d[i+2] = v;
+  }
+  nctx.putImageData(img, 0, y);
+  ctx.drawImage(noiseCanvas, 0, 0);
+  // faint hum bands
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  for (let yb = (state.frame * 2) % 20; yb < SH; yb += 20){
+    ctx.fillRect(0, yb, SW, 1);
+  }
+}
+
+/* colour bars (SMPTE-ish) */
+function drawBars(){
+  const colors = ['#CCC82A','#00C7C9','#00C525','#D433C7','#D62816','#0022C7','#000'];
+  const names =  ['Y','C','G','M','R','B','K'];
+  const bw = SW / colors.length;
+  for (let i=0; i<colors.length; i++){
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(i*bw, 0, bw+1, SH - 50);
+    ctx.fillStyle = '#000';
+    ctx.font = '12px "VT323", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(names[i], i*bw + bw/2, 6);
+  }
+  // bottom reference strip
+  ctx.fillStyle = '#404040'; ctx.fillRect(0, SH-50, SW, 50);
+  ctx.fillStyle = '#CACACA';
+  ctx.font = 'bold 14px "Share Tech Mono", monospace';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('SMPTE EBU · 1000 Hz · 1kHz tone', 12, SH - 25);
+}
+
+/* test card — a simple circular convergence pattern */
+function drawTestCard(){
+  ctx.fillStyle = '#404040';
+  ctx.fillRect(0, 0, SW, SH);
+  // center cross + circle
+  const cx = SW/2, cy = SH/2;
+  ctx.strokeStyle = '#CACACA'; ctx.lineWidth = 1;
+  // grid
+  for (let x = 0; x < SW; x += 24){
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, SH); ctx.stroke();
+  }
+  for (let y = 0; y < SH; y += 24){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SW, y); ctx.stroke();
+  }
+  // big circle
+  ctx.strokeStyle = '#CCC82A'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, Math.min(SW,SH)/2 - 16, 0, Math.PI*2); ctx.stroke();
+  // smaller circles
+  ctx.strokeStyle = '#D62816';
+  ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI*2); ctx.stroke();
+  // colour swatches corners
+  const sz = 28;
+  const corners = [['#D62816',16,16],['#00C525',SW-sz-16,16],
+                   ['#0022C7',16,SH-sz-16],['#CCC82A',SW-sz-16,SH-sz-16]];
+  for (const [c,x,y] of corners){ ctx.fillStyle=c; ctx.fillRect(x,y,sz,sz); }
+  // title
+  ctx.fillStyle = '#CACACA';
+  ctx.font = 'bold 14px "Major Mono Display", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('TRAECK · TEST · CARD', cx, cy + 56);
+  ctx.font = '10px "Share Tech Mono", monospace';
+  ctx.fillText('625 LINES · PAL I', cx, cy + 74);
+}
+
+/* ─── main loop ─── */
+function tick(){
+  state.frame = (state.frame + 1) >>> 0;
+  state.scanline = (state.scanline + 7) % SH;
+  if (state.power){
+    switch (state.channel){
+      case 1: drawZX(); break;
+      case 2: drawStatic(); break;
+      case 3: drawBars(); break;
+      case 4: drawTestCard(); break;
+    }
+  }
+  // VU meter random-ish (use border changes + frame for signal)
+  updateVU();
+  $('#frLbl').textContent = state.frame;
+  $('#cLine').textContent = state.scanline;
+  requestAnimationFrame(tick);
+}
+
+/* VU bars */
+const VU_BARS = 18;
+const vuEl = $('#vu');
+for (let i=0; i<VU_BARS; i++){ const b = document.createElement('div'); b.className = 'bar'; vuEl.appendChild(b); }
+let vuPhase = 0;
+function updateVU(){
+  vuPhase += 0.08 + state.volume/1000;
+  const bars = vuEl.children;
+  for (let i=0; i<VU_BARS; i++){
+    const v = state.power
+      ? (state.volume / 100) * (0.4 + 0.6 * Math.abs(Math.sin(vuPhase + i*0.6 + state.frame*0.07)))
+      : 0.02;
+    bars[i].style.height = Math.max(2, v * 36) + 'px';
+    if (i >= VU_BARS - 3) bars[i].style.background = 'linear-gradient(0deg, var(--red), rgba(255,74,74,.2))';
+    else if (i >= VU_BARS - 6) bars[i].style.background = 'linear-gradient(0deg, var(--amber), rgba(255,176,0,.2))';
+  }
+}
+
+function updateCards(){
+  const ch = CHANNELS.find(c => c.n === state.channel);
+  $('#cCh').textContent = state.channel;
+  $('#cSrc').textContent = ch ? ch.src : '—';
+  $('#chLbl').textContent = state.channel;
+  $('#cBrd').textContent = state.borderColor;
+  $('#brdLbl').textContent = state.borderColor;
+  $('#cBr').textContent = state.brightness;
+  $('#cCon').textContent = state.contrast;
+  $('#rInp').textContent = state.channel === 1 ? 'RF 36' : state.channel === 2 ? '—' : 'INT';
+}
+updateCards();
+
+/* Degauss button — brief warp */
+$('#degauss').addEventListener('click', () => {
+  const crt = $('#crt');
+  crt.animate(
+    [{ filter:'hue-rotate(0)' }, { filter:'hue-rotate(60deg) saturate(1.6)' }, { filter:'hue-rotate(0)' }],
+    { duration:900, easing:'cubic-bezier(.3,.8,.3,1)' }
+  );
+  BUS.send('tv.degauss', {});
+});
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
