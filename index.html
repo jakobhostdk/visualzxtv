@@ -280,6 +280,7 @@
     <div class="meter">CH <b id="chLbl">1</b></div>
     <div class="meter">BORDER <b id="brdLbl">7</b></div>
     <div class="meter phos">FRAME <b id="frLbl">0</b></div>
+    <div class="meter phos">BULK <b id="bulkLbl">0</b></div>
     <div class="spacer"></div>
     <div class="legend">◉ Sinclair Receiver · PAL 50 Hz · 625 lines (interlaced)</div>
   </header>
@@ -620,6 +621,7 @@ BUS.on('mem.write', d => {
 });
 // In MAX mode the Z80 doesn't emit per-byte writes — it broadcasts a
 // full 6912-byte screen snapshot ~4×/sec. Apply it to our vram/attrs.
+let _bulkSeen = 0;
 BUS.on('mem.bulk', d => {
   if (!d || !d.bytes) return;
   const start = d.start | 0;
@@ -632,6 +634,9 @@ BUS.on('mem.bulk', d => {
     if (a < 0x5800) vram[a - 0x4000] = src[i] & 0xFF;
     else if (a < 0x5B00) attrs[a - 0x5800] = src[i] & 0xFF;
   }
+  _bulkSeen++;
+  const el = document.getElementById('bulkLbl');
+  if (el) el.textContent = _bulkSeen;
 });
 BUS.on('cpu.int', () => { if ((state.frame & 15) === 0) flashPhase ^= 1; });
 BUS.on('kbd.press', d => {
