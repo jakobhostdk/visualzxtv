@@ -618,6 +618,21 @@ BUS.on('mem.write', d => {
     attrs[a - 0x5800] = d.byte & 0xFF;
   }
 });
+// In MAX mode the Z80 doesn't emit per-byte writes — it broadcasts a
+// full 6912-byte screen snapshot ~4×/sec. Apply it to our vram/attrs.
+BUS.on('mem.bulk', d => {
+  if (!d || !d.bytes) return;
+  const start = d.start | 0;
+  if (start !== 0x4000) return;
+  if (!zxLive){ vram.fill(0); attrs.fill(0); zxLive = true; }
+  const src = d.bytes;
+  const end = Math.min(src.length, 0x1B00);
+  for (let i = 0; i < end; i++){
+    const a = start + i;
+    if (a < 0x5800) vram[a - 0x4000] = src[i] & 0xFF;
+    else if (a < 0x5B00) attrs[a - 0x5800] = src[i] & 0xFF;
+  }
+});
 BUS.on('cpu.int', () => { if ((state.frame & 15) === 0) flashPhase ^= 1; });
 BUS.on('kbd.press', d => {
   // some fun remote-control-ish bindings
