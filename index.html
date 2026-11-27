@@ -576,6 +576,23 @@ BUS.on('ula.border', d => {
   $('#brdLbl').textContent = state.borderColor;
   $('#cBrd').textContent = state.borderColor;
 });
+BUS.on('cpu.rom', () => {
+  vram.fill(0); attrs.fill(0);
+  zxLive = true;
+  if (state.channel !== 1) setChannel(1);
+});
+BUS.on('mem.write', d => {
+  if (typeof d.addr !== 'number' || typeof d.byte !== 'number') return;
+  const a = d.addr & 0xFFFF;
+  if (a >= 0x4000 && a < 0x5800){
+    if (!zxLive){ vram.fill(0); attrs.fill(0); zxLive = true; }
+    vram[a - 0x4000] = d.byte & 0xFF;
+  } else if (a >= 0x5800 && a < 0x5B00){
+    if (!zxLive){ vram.fill(0); attrs.fill(0); zxLive = true; }
+    attrs[a - 0x5800] = d.byte & 0xFF;
+  }
+});
+BUS.on('cpu.int', () => { if ((state.frame & 15) === 0) flashPhase ^= 1; });
 BUS.on('kbd.press', d => {
   // some fun remote-control-ish bindings
   const k = d && d.key;
@@ -606,6 +623,61 @@ function regenNoise(seed){
   nctx.putImageData(img, 0, 0);
 }
 regenNoise(0);
+
+/* ─── live ZX display (fed from mem.write bus events) ─── */
+const vram  = new Uint8Array(6144);
+const attrs = new Uint8Array(768);
+let zxLive = false;
+let flashPhase = 0;
+function dfAddr(x, y){
+  return ((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2) | (x >> 3);
+}
+function zxRGB(color, bright){
+  const palette = [
+    [0,0,0],[0,34,199],[214,40,22],[212,51,199],
+    [0,197,37],[0,199,201],[204,200,42],[202,202,202],
+  ];
+  let [r,g,b] = palette[color & 7];
+  if (bright){
+    r = r > 0 ? 255 : 0; g = g > 0 ? 255 : 0; b = b > 0 ? 255 : 0;
+  }
+  return [r,g,b];
+}
+function drawLiveZX(){
+  // border first
+  ctx.fillStyle = ZX[state.borderColor];
+  ctx.fillRect(0, 0, SW, SH);
+  // 256x192 display file into the paper area
+  const img = ctx.getImageData(IMG_LEFT, IMG_TOP, 256, 192);
+  const d = img.data;
+  for (let y=0; y<192; y++){
+    const rowAttrBase = (y >> 3) * 32;
+    for (let xByte=0; xByte<32; xByte++){
+      const a = dfAddr(xByte*8, y);
+      const byte = vram[a];
+      const attr = attrs[rowAttrBase + xByte];
+      const ink = attr & 7;
+      const paper = (attr >> 3) & 7;
+      const bright = (attr >> 6) & 1;
+      const flash = (attr >> 7) & 1;
+      const inkC = zxRGB(ink, bright);
+      const paperC = zxRGB(paper, bright);
+      const swap = flash && flashPhase;
+      for (let b=0; b<8; b++){
+        let bit = (byte >> (7 - b)) & 1;
+        if (swap) bit = 1 - bit;
+        const col = bit ? inkC : paperC;
+        const x = xByte*8 + b;
+        const i = (y*256 + x)*4;
+        d[i]=col[0]; d[i+1]=col[1]; d[i+2]=col[2]; d[i+3]=255;
+      }
+    }
+  }
+  ctx.putImageData(img, IMG_LEFT, IMG_TOP);
+  // scanning beam overlay
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ctx.fillRect(0, (state.scanline) % SH, SW, 1);
+}
 
 /* draw the border + a ZX-ish content area */
 function drawZX(){
@@ -719,7 +791,7 @@ function tick(){
   state.scanline = (state.scanline + 7) % SH;
   if (state.power){
     switch (state.channel){
-      case 1: drawZX(); break;
+      case 1: (zxLive ? drawLiveZX() : drawZX()); break;
       case 2: drawStatic(); break;
       case 3: drawBars(); break;
       case 4: drawTestCard(); break;
